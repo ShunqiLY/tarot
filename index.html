@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>塔罗抽卡</title>
+<meta name="claude:search" content="一个在线塔罗牌抽卡页面：选择单张、过去现在未来或十字牌阵，从扇形牌堆中凭直觉抽牌并逐张翻开，查看正逆位牌义与整体解读。酒红丝绒桌布配象牙色牌面与金色点缀，含完整 78 张韦特塔罗。也可称为塔罗占卜、塔罗牌阵、抽牌工具。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, hushed: a reading laid out by candlelight
+   IDEA a reader's velvet cloth with a fanned deck and printed cards
+   PICTURE the spread itself: slots on the cloth, cards that flip, the fan beneath
+   COLOUR claret velvet ground, ivory card stock, old-gold accent; paper for the reading
+   TYPE Cinzel for numerals and English names + Noto Serif SC
+   LAYOUT title and controls, cloth with spread, fan, then reading; phone stacks the same */
+:root{color-scheme:light dark;--cl:#4a1020;--cl2:#3b0c19;--gold:#e0b95b;--iv:#f4ecdc;--bg:light-dark(#f7f0e2,#1a0a0f);--ink:light-dark(#2a1418,#f1e6d6);--mute:light-dark(#6b5458,#b9a69f);--line:light-dark(#e2d3b5,#3b1c24);--acc:light-dark(#8a1a33,#f0a3b3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Serif SC","Songti SC",serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.top{background:var(--cl);color:var(--iv);padding-bottom:12px}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.01em;margin:0 0 6px;font-weight:700}
+.sub{margin:0 0 18px;opacity:.85;max-width:38em}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;width:1px;height:1px}
+.chip span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid rgba(244,236,220,.38);cursor:pointer;white-space:nowrap}
+.chip input:checked+span{background:var(--gold);border-color:var(--gold);color:#2a0a12;font-weight:600}
+.chip input:focus-visible+span,.tg input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
+#q{flex:1 1 260px;max-width:520px;min-height:44px;font:16px "Noto Serif SC",serif;color:var(--iv);background:rgba(0,0,0,.22);border:1.5px solid rgba(244,236,220,.35);border-radius:12px;padding:8px 14px}
+#q::placeholder{color:rgba(244,236,220,.6)}
+#q:focus{outline:2px solid var(--gold);outline-offset:1px}
+.tg{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.tg input{position:absolute;opacity:0}
+.tg span{width:42px;height:24px;border-radius:12px;background:rgba(0,0,0,.3);border:1.5px solid rgba(244,236,220,.4);position:relative;flex:none}
+.tg span::after{content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:var(--iv);transition:left .2s}
+.tg input:checked+span{background:var(--gold);border-color:var(--gold)}
+.tg input:checked+span::after{left:20px;background:#2a0a12}
+.table{background:var(--cl);color:var(--iv);padding-top:8px}
+.cloth{max-width:1240px;margin:0 auto;border:1px solid rgba(224,185,91,.35);border-radius:22px;background:var(--cl2);padding:clamp(18px,3vw,36px) 12px 8px}
+.slots{display:flex;justify-content:center;flex-wrap:wrap;gap:14px clamp(12px,3vw,32px);min-height:200px}
+.s1{--cw:clamp(150px,42vw,200px)}
+.s3{--cw:clamp(84px,24vw,160px)}
+.s5{--cw:clamp(76px,23vw,112px);display:grid;justify-content:center;grid-template-columns:repeat(3,var(--cw));grid-template-areas:". e ." "b a c" ". d .";gap:6px clamp(10px,3vw,28px)}
+.slot{display:flex;flex-direction:column;align-items:center;gap:6px}
+.pl{font-size:14px;color:var(--gold);white-space:nowrap}
+.cd{display:block;width:var(--cw);aspect-ratio:7/12;padding:0;border:0;background:none;perspective:900px;cursor:pointer;border-radius:10px;color:inherit}
+.cd.empty{border:1.5px dashed rgba(224,185,91,.5);cursor:default}
+.cd.empty .in{display:none}
+.cd:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.in{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transition:transform .75s cubic-bezier(.3,.7,.2,1)}
+.cd.up .in{transform:rotateY(180deg)}
+.bk,.fc{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:10px;overflow:hidden;box-shadow:0 8px 16px rgba(0,0,0,.4)}
+.fc{transform:rotateY(180deg)}
+.fc.rv svg{transform:rotate(180deg)}
+.bk svg,.fc svg{display:block;width:100%;height:100%}
+.cd.new{animation:drop .45s ease-out}
+@keyframes drop{from{transform:translateY(70px) scale(.85);opacity:0}}
+.rn{font:700 17px Cinzel,serif}
+.cn{font:600 15px "Noto Serif SC",serif}
+.acts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:18px 0 4px}
+.btn{min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--gold);background:transparent;color:var(--iv);font:15px "Noto Serif SC",serif;cursor:pointer}
+.btn.p{background:var(--gold);color:#2a0a12;font-weight:600}
+.btn:hover{filter:brightness(1.1)}
+.btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.btn:disabled{opacity:.4;cursor:default}
+#hint{text-align:center;margin:10px 0 0;font-size:15px;color:var(--iv);opacity:.9}
+.fan{display:flex;overflow-x:auto;padding:30px 20px 18px;scrollbar-width:thin;scrollbar-color:var(--gold) transparent}
+.fb{flex:none;width:60px;aspect-ratio:7/12;margin-left:-40px;padding:0;border:0;background:none;cursor:pointer;border-radius:6px;transition:transform .18s,opacity .3s;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
+.fb:first-child{margin-left:0}
+.fb svg{display:block;width:100%;height:100%}
+.fb:hover,.fb:focus-visible{transform:translateY(-18px)}
+.fb:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.fb.gone{visibility:hidden}
+.fan.full .fb{opacity:.35;pointer-events:none}
+.fan.shuf .fb{animation:sh .75s ease-in-out both;animation-delay:calc(var(--d)*5ms)}
+@keyframes sh{45%{transform:translate(var(--x),-20px) rotate(var(--rr))}}
+.paper{max-width:1240px;margin:0 auto}
+h2{font-size:32px;line-height:1.1;margin:0 0 6px}
+.qline{margin:0 0 18px;color:var(--mute)}
+.qline b{color:var(--ink)}
+.ents{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.ent{display:flex;gap:14px;padding:16px;border:1px solid var(--line);border-radius:14px;background:light-dark(#fffaf0,#22101a)}
+.th{width:60px;flex:none}
+.th svg{display:block;width:100%;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.th.rv svg{transform:rotate(180deg)}
+.ent h3{margin:0;font-size:18px;line-height:1.3}
+.ent h3 em{font:500 13px Cinzel,serif;font-style:normal;color:var(--mute);display:block;margin-top:2px}
+.pos{display:block;font-size:13px;color:var(--acc);font-weight:600;margin-bottom:2px}
+.tag{display:inline-block;font-size:13px;padding:0 8px;border-radius:999px;border:1px solid currentColor;margin-left:6px;vertical-align:2px;font-weight:400;white-space:nowrap}
+.tag.r{color:var(--acc)}
+.tag.u{color:light-dark(#4d6b2a,#a9cf7a)}
+.kw{margin:8px 0 4px;font-weight:600}
+.ent p{margin:6px 0 0;font-size:15.5px}
+.meta{font-size:13px;color:var(--mute)}
+.sum{margin:18px 0 0;padding:18px 20px;border-radius:14px;background:light-dark(#efe3cb,#2a1520);border:1px solid var(--line)}
+.sum h3{margin:0 0 6px;font-size:18px}
+.sum p{margin:4px 0}
+.empty-r{padding:28px 20px;border:1.5px dashed var(--line);border-radius:14px;color:var(--mute);text-align:center}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+.btn2{min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--acc);background:transparent;color:var(--acc);font:15px "Noto Serif SC",serif;cursor:pointer}
+.btn2:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+details{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.hist{list-style:none;padding:0;margin:10px 0 0}
+.hist li{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.hist time{color:var(--mute);font-size:13px;margin-right:8px;white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin-top:22px}
+@media(max-width:600px){.ent{padding:12px}.th{width:52px}.sub{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.in{transition:none}.fan.shuf .fb,.cd.new{animation:none}.fb{transition:none}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div class="wrap">
+    <h1>塔罗抽卡</h1>
+    <p class="sub">心里默念你的问题，选一个牌阵，再凭直觉从下方的牌堆里抽牌。</p>
+    <div class="ctl">
+      <div class="chips" role="radiogroup" aria-label="牌阵">
+        <label class="chip"><input type="radio" name="sp" value="one"><span>单张指引</span></label>
+        <label class="chip"><input type="radio" name="sp" value="three" checked><span>过去 · 现在 · 未来</span></label>
+        <label class="chip"><input type="radio" name="sp" value="cross"><span>十字牌阵</span></label>
+      </div>
+      <input id="q" type="text" maxlength="80" placeholder="你的问题（可选），例如：这段时间该把精力放在哪？" aria-label="你的问题">
+      <label class="tg"><input id="rev" type="checkbox" checked><span></span>含逆位</label>
+    </div>
+  </div>
+</header>
+<section class="table band" aria-label="牌桌">
+  <div class="cloth">
+    <div id="slots" class="slots s3"></div>
+    <div class="acts">
+      <button class="btn p" id="flipAll" type="button">全部翻开</button>
+      <button class="btn" id="auto" type="button">帮我随机抽</button>
+      <button class="btn" id="reset" type="button">重新洗牌</button>
+    </div>
+    <p id="hint" aria-live="polite"></p>
+    <div id="fan" class="fan" aria-label="牌堆，共 78 张"></div>
+  </div>
+</section>
+<main class="band">
+  <div class="paper">
+    <h2>解读</h2>
+    <p class="qline" id="qline"></p>
+    <div id="read"></div>
+    <div class="row"><button class="btn2" id="copy" type="button">复制这次解读</button></div>
+    <details id="hd"><summary>最近的抽牌记录</summary><ul class="hist" id="hist"></ul></details>
+    <p class="note">完整 78 张韦特体系牌义（大阿卡纳 22 张 + 小阿卡纳 56 张），抽牌使用浏览器加密随机数。塔罗仅供娱乐与自我反思，不作为医疗、法律或投资建议。</p>
+  </div>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=n=>{try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}catch(e){return Math.floor(Math.random()*n)}};
+const MAJ=["愚者|The Fool|新开始·冒险·自由|鲁莽·犹豫·不切实际","魔术师|The Magician|创造力·行动·资源齐备|欺骗·才能浪费·缺乏方向","女祭司|The High Priestess|直觉·潜意识·静观|忽视直觉·秘密·流于表面","皇后|The Empress|丰盛·滋养·感受美|依赖·停滞·过度付出","皇帝|The Emperor|秩序·权威·稳定|控制欲·僵化·失去掌控","教皇|The Hierophant|传统·学习·信念|打破常规·反叛·教条","恋人|The Lovers|爱与连结·选择·价值一致|失衡·犹豫不决·关系冲突","战车|The Chariot|意志·前进·胜利|失控·方向混乱·受阻","力量|Strength|勇气·耐心·温柔的力量|自我怀疑·软弱·情绪失控","隐士|The Hermit|内省·独处·寻找答案|孤立·逃避·迷失","命运之轮|Wheel of Fortune|转机·循环·顺势|逆境·抗拒变化·时机未到","正义|Justice|公平·真相·因果|不公·逃避责任·偏见","倒吊人|The Hanged Man|暂停·换个视角·放下|拖延·无谓牺牲·停滞","死神|Death|结束·转化·新生|抗拒结束·恐惧改变·拖泥带水","节制|Temperance|平衡·调和·耐心|失衡·过度·急躁","恶魔|The Devil|欲望·束缚·执念|挣脱·觉醒·重获自由","高塔|The Tower|突变·崩塌·真相显露|避开灾难·延迟的改变·内在动荡","星星|The Star|希望·疗愈·灵感|失望·缺乏信心·迷茫","月亮|The Moon|不安·幻象·潜意识|迷雾散去·恐惧释放·真相浮现","太阳|The Sun|喜悦·成功·活力|短暂低落·过度乐观·延迟的成功","审判|Judgement|觉醒·重生·召唤|自我怀疑·拒绝反省·错失机会","世界|The World|完成·圆满·整合|未竟之事·缺少收尾·停滞不前"];
+const SUITS=[
+{k:'w',zh:'权杖',en:'Wands',el:'火',dom:'行动、热情与事业',col:'#c2410c',m:["灵感·新计划·热情|延迟·缺乏动力·计划落空","规划·远见·抉择|害怕未知·计划不周·犹豫","拓展·等待成果·放眼远方|受挫·眼界受限·延误","庆祝·稳定·归属感|不稳定·过渡期·家中不和","竞争·冲突·磨合|避免冲突·内耗·勉强妥协","胜利·认可·自信|骄傲·失去认可·期待落空","坚守·捍卫立场·迎接挑战|不堪重负·放弃·退让","迅速·进展·消息到来|延迟·混乱·匆忙出错","坚韧·防备·最后坚持|疲惫·防御过度·多疑","重担·责任·压力|卸下负担·过劳·学会放手","探索·好奇·新消息|冲动·三分钟热度·坏消息","冒险·冲劲·行动派|鲁莽·急躁·半途而废","自信·热情·独立|嫉妒·强势·自我怀疑","领导力·远见·魄力|专横·冲动·期望过高"]},
+{k:'c',zh:'圣杯',en:'Cups',el:'水',dom:'情感、关系与直觉',col:'#1d5fa8',m:["新感情·爱·情感涌现|情感压抑·空虚·付出未获回应","结合·伙伴·相互吸引|失衡·分歧·关系破裂","友谊·庆祝·社群|过度放纵·小圈子·孤立","冷淡·沉思·错过机会|重新投入·接受机会·走出低谷","失落·遗憾·哀伤|释怀·向前看·接纳","怀旧·纯真·童年回忆|沉溺过去·不切实际·成长","选择太多·幻想·诱惑|认清现实·做出决定·清醒","离开·寻找更深意义·放下|害怕改变·徘徊·漫无目的","满足·心愿达成·享受|贪心·不满足·表面快乐","家庭和睦·幸福·情感圆满|家庭矛盾·价值观不合·破碎","敏感·创意·情感讯息|情绪化·不成熟·创意受阻","浪漫·邀约·追随内心|不切实际·情绪起伏·失望","同理心·温柔·直觉|情绪依赖·过度敏感·自我牺牲","情绪稳定·包容·智慧|情绪操控·冷漠·压抑"]},
+{k:'s',zh:'宝剑',en:'Swords',el:'风',dom:'思维、沟通与抉择',col:'#4b5563',m:["清晰·突破·真相|混乱·误判·言语伤人","僵持·难以抉择·回避|信息过载·终于抉择·两难加剧","心碎·悲伤·痛苦的真相|疗愈·释放痛苦·走出伤痛","休息·恢复·沉思|焦躁·倦怠·被迫行动","冲突·赢了面子输了里子·不择手段|和解·放下争执·悔意","过渡·离开困境·平静|无法脱身·未解决的问题·抗拒","策略·隐瞒·独自行动|坦白·良心不安·计谋败露","受困·自我设限·无力感|挣脱·新视角·重获自由","焦虑·失眠·过度担忧|走出恐惧·求助·绝望感","结束·谷底·痛苦终结|恢复·重生·抗拒结束","求知·敏锐·警觉|八卦·冒失·言语犀利","果断·直接·迅速行动|冲动·莽撞·不顾后果","独立·理性·直言|冷酷·刻薄·过度防备","理智·权威·清晰判断|滥用权力·操控·冷漠"]},
+{k:'p',zh:'星币',en:'Pentacles',el:'土',dom:'金钱、工作与身体',col:'#a0730f',m:["新机会·财运·踏实的开端|错失机会·计划不周·财务不稳","平衡·适应·多线并行|失衡·分身乏术·财务混乱","合作·专业技能·团队|缺乏配合·品质不佳·各自为政","守成·安全感·掌控|吝啬·过度执着·学会放手","困境·匮乏·被排斥|走出困境·获得帮助·复苏","给予·分享·慷慨|施予不均·债务·附带条件","耐心·长期投资·评估|缺乏回报·急于求成·白费力气","专注·精进·勤奋|完美主义·缺乏动力·敷衍","独立·富足·自我成就|过度工作·依赖他人·表面风光","财富·传承·家族|财务损失·家族矛盾·短视","学习·务实·新目标|拖延·缺乏进展·不切实际","踏实·可靠·勤恳|停滞·固执·乏味","务实·照顾·富足|失衡·过度操劳·物质焦虑","稳健·成功·财务掌控|贪婪·固执·物质至上"]}];
+const RZ=['王牌','二','三','四','五','六','七','八','九','十','侍从','骑士','王后','国王'];
+const REN=['Ace','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Page','Knight','Queen','King'];
+const RTOP=['A','2','3','4','5','6','7','8','9','10','侍','骑','后','王'];
+const ROM=['0','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI'];
+const CARDS=[];
+MAJ.forEach((s,n)=>{const [zh,en,u,r]=s.split('|');CARDS.push({major:true,n,zh,en,up:u.split('·'),rv:r.split('·')})});
+SUITS.forEach(S=>S.m.forEach((s,n)=>{const [u,r]=s.split('|');CARDS.push({major:false,n,s:S,zh:S.zh+RZ[n],en:REN[n]+' of '+S.en,up:u.split('·'),rv:r.split('·')})}));
+const SP={
+ one:{cls:'s1',name:'单张指引',ps:[['今日指引','此刻最值得你留意的能量']]},
+ three:{cls:'s3',name:'过去·现在·未来',ps:[['过去','过往带来的影响'],['现在','你当下的处境'],['未来','顺此发展的走向']]},
+ cross:{cls:'s5',name:'十字牌阵',areas:['a','b','c','d','e'],ps:[['现状','问题的核心'],['过去','已经发生的影响'],['未来','接下来的趋势'],['根源','深层的原因'],['建议','你可以采取的态度']]}};
+const C='#7a1430',G='#c08a1e',IV='#f6eedc';
+const ST=`fill="none" stroke="${C}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"`;
+const f1=v=>v.toFixed(1);
+const star=(cx,cy,n,r1,r2)=>{let p=[];for(let i=0;i<n*2;i++){const r=i%2?r2:r1,a=-Math.PI/2+i*Math.PI/n;p.push(f1(cx+r*Math.cos(a))+','+f1(cy+r*Math.sin(a)))}return p.join(' ')};
+const rays=(cx,cy,r1,r2,n)=>{let d='';for(let i=0;i<n;i++){const a=i*2*Math.PI/n;d+=`M${f1(cx+r1*Math.cos(a))} ${f1(cy+r1*Math.sin(a))}L${f1(cx+r2*Math.cos(a))} ${f1(cy+r2*Math.sin(a))}`}return d};
+const PENT=(()=>{let p=[];for(let i=0;i<5;i++){const a=-Math.PI/2+i*4*Math.PI/5;p.push(f1(8*Math.cos(a))+' '+f1(8*Math.sin(a)))}return 'M'+p.join(' L')+'Z'})();
+const glyph=(k,x,y,s,col)=>{let b;
+ if(k==='w')b=`<rect x="-2.6" y="-16" width="5.2" height="32" rx="2.4" fill="${col}"/><path d="M2 -9q6 -4 8 -1q-4 3 -8 1zM-2 3q-6 -4 -8 -1q4 3 8 1z" fill="#5f8a3c"/>`;
+ else if(k==='c')b=`<path d="M-11 -14H11Q11 3 2 5V11H8V15H-8V11H-2V5Q-11 3 -11 -14Z" fill="${col}"/><path d="M-8 -11H8" stroke="${IV}" stroke-width="1.4"/>`;
+ else if(k==='s')b=`<path d="M0 -17L3 -12V6H-3V-12Z" fill="#a3acb8" stroke="${col}" stroke-width="1"/><rect x="-9" y="6" width="18" height="3" rx="1.5" fill="${col}"/><rect x="-1.6" y="9" width="3.2" height="6" fill="${col}"/><circle cy="16.5" r="2.2" fill="${col}"/>`;
+ else b=`<circle r="13" fill="${col}"/><circle r="10" fill="none" stroke="${IV}" stroke-width="1"/><path d="${PENT}" fill="none" stroke="${IV}" stroke-width="1.2" stroke-linejoin="round"/>`;
+ return `<g transform="translate(${x} ${y}) scale(${s})${k==='w'?' rotate(-18)':''}">${b}</g>`};
+const dots=(a,fn)=>a.map(fn).join('');
+const MG=[
+`<circle cx="96" cy="70" r="13" fill="${G}"/><path d="M28 178V146H84L100 178" ${ST}/><circle cx="58" cy="100" r="8" ${ST}/><path d="M58 108V128L48 144M58 128L70 142M46 114L72 116L84 96" ${ST}/><circle cx="85" cy="92" r="4" fill="${G}"/>`,
+`<path d="M70 118C56 100 36 100 36 118C36 136 56 136 70 118C84 100 104 100 104 118C104 136 84 136 70 118Z" ${ST}/><path d="M70 62V86M70 152V178" ${ST}/><circle cx="70" cy="58" r="5" fill="${G}"/>`,
+`<rect x="30" y="66" width="16" height="110" rx="2" ${ST}/><rect x="94" y="66" width="16" height="110" rx="2" ${ST}/><path d="M80 94A26 26 0 1 0 80 142A34 34 0 0 1 80 94Z" fill="${G}"/>`,
+`<circle cx="70" cy="98" r="24" ${ST}/><path d="M70 122V172M52 150H88" ${ST}/><polygon points="${star(70,98,5,10,4)}" fill="${G}"/>`,
+`<path d="M38 176V100H102V176M38 100L50 72L62 92L70 66L78 92L90 72L102 100" ${ST}/><circle cx="70" cy="136" r="10" fill="${G}"/>`,
+`<path d="M70 58V178M56 80H84M48 100H92M40 120H100" ${ST}/><circle cx="70" cy="150" r="7" fill="${G}"/>`,
+`<circle cx="56" cy="130" r="24" ${ST}/><circle cx="84" cy="130" r="24" ${ST}/><path d="M70 94C56 82 58 68 65 68C68 68 70 71 70 73C70 71 72 68 75 68C82 68 84 82 70 94Z" fill="${G}"/>`,
+`<path d="M40 136V96H100V136ZM40 96L70 70L100 96" ${ST}/><circle cx="50" cy="154" r="13" ${ST}/><circle cx="90" cy="154" r="13" ${ST}/><polygon points="${star(70,116,6,10,4)}" fill="${G}"/>`,
+`<path d="M70 78C64 70 52 70 52 78C52 86 64 86 70 78C76 70 88 70 88 78C88 86 76 86 70 78Z" ${ST}/><path d="${rays(70,138,22,34,14)}" ${ST}/><circle cx="70" cy="138" r="18" fill="${G}"/>`,
+`<path d="M106 58V178" ${ST}/><path d="M56 92H84L88 146H52ZM63 92V80H77V92" ${ST}/><polygon points="${star(70,119,6,13,6)}" fill="${G}"/>`,
+`<circle cx="70" cy="118" r="44" ${ST}/><circle cx="70" cy="118" r="30" ${ST}/><path d="${rays(70,118,12,44,8)}" ${ST}/><circle cx="70" cy="118" r="9" fill="${G}"/>`,
+`<path d="M70 62V172M50 172H90M32 84H108M32 84L20 120H44ZM108 84L96 120H120Z" ${ST}/><circle cx="70" cy="62" r="6" fill="${G}"/>`,
+`<path d="M34 62H106M70 62V96M70 96L58 108L70 116M70 96V146M70 128L52 148M70 128L88 148" ${ST}/><circle cx="70" cy="160" r="10" fill="${G}"/>`,
+dots([0,1,2,3,4],i=>{const a=-Math.PI/2+i*2*Math.PI/5;return `<circle cx="${f1(70+17*Math.cos(a))}" cy="${f1(106+17*Math.sin(a))}" r="15" fill="${IV}" ${ST}/>`})+`<circle cx="70" cy="106" r="9" fill="${G}"/><path d="M28 172H112M48 172A22 22 0 0 1 92 172" ${ST}/>`,
+glyph('c',46,94,1.4,'#1d5fa8')+glyph('c',94,148,1.4,C)+`<path d="M58 98Q92 98 94 124" fill="none" stroke="#1d5fa8" stroke-width="3" stroke-dasharray="1 6" stroke-linecap="round"/>`,
+`<path d="M48 66Q44 92 60 100M92 66Q96 92 80 100" ${ST}/><path d="M42 106H98L70 152Z" ${ST}/><ellipse cx="59" cy="170" rx="12" ry="7" ${ST}/><ellipse cx="81" cy="170" rx="12" ry="7" ${ST}/><circle cx="70" cy="122" r="5" fill="${G}"/>`,
+`<path d="M52 178V84H88V178M46 84H94L88 68H52Z" ${ST}/><path d="M62 104h6v10h-6zM72 134h6v10h-6z" fill="${C}"/><path d="M104 46L84 86H96L78 122L112 76H100L114 46Z" fill="${G}"/>`,
+`<polygon points="${star(70,102,8,36,13)}" fill="${G}"/>`+dots([[32,68],[108,68],[34,140],[106,140]],([x,y])=>`<polygon points="${star(x,y,8,8,3)}" fill="${C}"/>`)+`<path d="M30 172q10 -6 20 0t20 0t20 0t20 0" ${ST}/>`,
+`<path d="M88 74A46 46 0 1 0 88 158A60 60 0 0 1 88 74Z" fill="${G}"/>`+dots([[44,170],[62,180],[98,172]],([x,y])=>`<path d="M${x} ${y-9}q5 6 0 10q-5 -4 0 -10z" fill="${C}"/>`),
+`<path d="${rays(70,112,32,50,16)}" stroke="${G}" stroke-width="4" stroke-linecap="round"/><circle cx="70" cy="112" r="26" fill="${G}"/><circle cx="70" cy="112" r="26" ${ST}/>`,
+`<path d="M32 150L92 96L100 76L114 110L100 104L40 158Z" fill="${G}"/><path d="M32 150L92 96L100 76L114 110L100 104L40 158Z" ${ST}/>`+dots([[46,178],[70,172],[94,178]],([x,y])=>`<circle cx="${x}" cy="${y}" r="6" ${ST}/>`),
+`<ellipse cx="70" cy="118" rx="32" ry="50" ${ST}/><ellipse cx="70" cy="118" rx="24" ry="42" fill="none" stroke="${G}" stroke-width="2" stroke-dasharray="3 4"/><polygon points="${star(70,118,5,13,5)}" fill="${C}"/>`+dots([[28,64],[112,64],[28,172],[112,172]],([x,y])=>`<circle cx="${x}" cy="${y}" r="6" fill="${G}"/>`)];
+const PIP=[[],[[70,118]],[[70,72],[70,164]],[[70,64],[70,118],[70,172]],[[48,74],[92,74],[48,162],[92,162]],[[48,72],[92,72],[70,118],[48,164],[92,164]],[[48,66],[92,66],[48,118],[92,118],[48,170],[92,170]],[[48,66],[92,66],[70,92],[48,118],[92,118],[48,170],[92,170]],[[48,62],[92,62],[70,88],[48,114],[92,114],[70,140],[48,170],[92,170]],[[48,60],[92,60],[48,99],[92,99],[70,118],[48,138],[92,138],[48,177],[92,177]],[[48,58],[92,58],[70,78],[48,98],[92,98],[48,138],[92,138],[70,158],[48,178],[92,178]]];
+const CROWN=`M50 180L54 158L62 170L70 152L78 170L86 158L90 180Z`;
+const COURT=[`<polygon points="${star(70,166,5,12,5)}" fill="${G}"/>`,`<path d="M52 166L70 152L88 166M52 180L70 166L88 180" fill="none" stroke="${G}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,`<path d="${CROWN}" fill="${G}"/>`+dots([[54,155],[70,149],[86,155]],([x,y])=>`<circle cx="${x}" cy="${y}" r="3" fill="${G}"/>`),`<path d="${CROWN}" fill="${G}"/><path d="M70 150V138M65 143H75" stroke="${G}" stroke-width="3" stroke-linecap="round"/>`];
+const art=c=>{if(c.major)return MG[c.n];const S=c.s,n=c.n;
+ if(n===0)return `<path d="${rays(70,116,46,54,12)}" stroke="${G}" stroke-width="2" stroke-linecap="round"/>`+glyph(S.k,70,116,2.6,S.col);
+ if(n<10){const s=n<3?1.15:n<6?.95:.75;return PIP[n+1].map(([x,y])=>glyph(S.k,x,y,s,S.col)).join('')}
+ return glyph(S.k,70,100,1.9,S.col)+COURT[n-10]};
+const face=c=>{const col=c.major?C:c.s.col;return `<svg viewBox="0 0 140 240" aria-hidden="true"><rect x="1" y="1" width="138" height="238" rx="10" fill="${IV}" stroke="#d8c7a3"/><rect x="8" y="8" width="124" height="224" rx="6" fill="none" stroke="${col}" stroke-width="1.5"/><text class="rn" x="70" y="33" text-anchor="middle" fill="${col}">${c.major?ROM[c.n]:RTOP[c.n]}</text>${art(c)}<text class="cn" x="70" y="217" text-anchor="middle" fill="#2a1418">${c.zh}</text></svg>`};
+// card back
+let sd=7,bk=`<rect x="1" y="1" width="138" height="238" rx="10" fill="${IV}"/><rect x="7" y="7" width="126" height="226" rx="6" fill="#5c1428"/><rect x="12" y="12" width="116" height="216" rx="4" fill="none" stroke="#d9b45a" stroke-width="1"/>`;
+for(let i=0;i<30;i++){sd=sd*16807%2147483647;const x=18+sd%104;sd=sd*16807%2147483647;const y=18+sd%204;bk+=`<circle cx="${x}" cy="${y}" r="${(sd%3)*.5+.6}" fill="#e7c879" opacity=".7"/>`}
+bk+=`<circle cx="70" cy="120" r="30" fill="#5c1428" stroke="#d9b45a" stroke-width="1.5"/><path d="${rays(70,120,33,44,12)}" stroke="#d9b45a" stroke-width="1.5" stroke-linecap="round"/><path d="M78 100A20 20 0 1 0 78 140A26 26 0 0 1 78 100Z" fill="#e0b95b"/><polygon points="${star(62,120,4,7,2)}" fill="#f4ecdc"/>`;
+document.body.insertAdjacentHTML('afterbegin',`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="bk" viewBox="0 0 140 240">${bk}</symbol></defs></svg>`);
+const BACK=`<svg viewBox="0 0 140 240" aria-hidden="true"><use href="#bk"/></svg>`;
+
+let st={sp:'three',q:'',rev:true,deck:[],ori:[],picks:[],up:[],saved:false};
+let hist=[];try{hist=JSON.parse(localStorage.getItem('tarot-hist')||'[]')}catch(e){}
+const slotsEl=$('#slots'),fan=$('#fan'),readEl=$('#read');
+const isRev=di=>st.rev&&st.ori[di];
+const sp=()=>SP[st.sp];
+const save=()=>{window.claude?.hot?.snapshot?.(()=>st)};
+function newRound(anim){
+ const d=[...Array(78).keys()];for(let i=77;i>0;i--){const j=rnd(i+1);[d[i],d[j]]=[d[j],d[i]]}
+ Object.assign(st,{deck:d,ori:d.map(()=>rnd(2)===1),picks:[],up:[],saved:false});
+ renderAll();if(anim){fan.classList.remove('shuf');void fan.offsetWidth;fan.classList.add('shuf');setTimeout(()=>fan.classList.remove('shuf'),1300)}
+}
+function renderSlots(last){
+ const S=sp();slotsEl.className='slots '+S.cls;
+ slotsEl.innerHTML=S.ps.map((p,k)=>{const di=st.picks[k],has=di!=null,c=has?CARDS[st.deck[di]]:null,up=!!st.up[k];
+  const lab=has?(up?`${p[0]}：${c.zh}${isRev(di)?'逆位':'正位'}`:`${p[0]}：轻触翻开`):`${p[0]}：空位`;
+  return `<div class="slot"${S.areas?` style="grid-area:${S.areas[k]}"`:''}><button type="button" class="cd ${has?(up?'up':'down'):'empty'}${k===last?' new':''}" data-k="${k}" aria-label="${lab}"${has&&!up?'':' tabindex="-1"'}><span class="in"><span class="bk">${BACK}</span><span class="fc${has&&isRev(di)?' rv':''}">${has?face(c):''}</span></span></button><span class="pl">${k+1} · ${p[0]}</span></div>`}).join('');
+}
+function renderFan(){
+ fan.innerHTML=st.deck.map((_,i)=>`<button type="button" class="fb${st.picks.includes(i)?' gone':''}" data-i="${i}" aria-label="牌堆第 ${i+1} 张" style="--d:${i};--x:${rnd(31)-15}px;--rr:${rnd(17)-8}deg">${BACK}</button>`).join('');
+ status();
+}
+function status(){
+ const n=sp().ps.length,left=n-st.picks.length,full=left===0;
+ fan.classList.toggle('full',full);
+ const allUp=full&&st.up.filter(Boolean).length===n;
+ $('#hint').textContent=!full?`凭直觉从牌堆中选 ${n} 张，还差 ${left} 张（可左右滑动）`:allUp?'牌已全部翻开，解读在下方。':'牌已选好，轻触牌面逐张翻开。';
+ $('#flipAll').disabled=!full||allUp;$('#auto').disabled=full;
+}
+function flip(k){
+ if(st.picks[k]==null||st.up[k])return;st.up[k]=true;
+ const el=slotsEl.querySelector(`.cd[data-k="${k}"]`);
+ if(el){el.classList.remove('down','new');el.classList.add('up');el.setAttribute('tabindex','-1');const c=CARDS[st.deck[st.picks[k]]];el.setAttribute('aria-label',`${sp().ps[k][0]}：${c.zh}${isRev(st.picks[k])?'逆位':'正位'}`)}
+ renderRead();status();
+ const n=sp().ps.length;if(!st.saved&&st.up.filter(Boolean).length===n){st.saved=true;addHist()}
+ save();
+}
+function flipStagger(){sp().ps.forEach((_,k)=>{if(!st.up[k])setTimeout(()=>flip(k),80+k*380)})}
+function pick(i){
+ const n=sp().ps.length;if(st.picks.length>=n||st.picks.includes(i))return;
+ st.picks.push(i);fan.querySelector(`.fb[data-i="${i}"]`)?.classList.add('gone');
+ renderSlots(st.picks.length-1);status();save();
+}
+function tag(r){return r?'<b class="tag r">逆位</b>':'<b class="tag u">正位</b>'}
+function renderRead(){
+ const S=sp(),q=st.q.trim();
+ $('#qline').innerHTML=`${esc(S.name)}${q?` · 你的问题：<b>${esc(q)}</b>`:''}`;
+ const ks=S.ps.map((_,k)=>k).filter(k=>st.up[k]);
+ if(!ks.length){readEl.innerHTML=`<div class="empty-r">选好牌并翻开后，每张牌的位置、正逆位和牌义会出现在这里。</div>`;return}
+ let h='<div class="ents">'+ks.map(k=>{const di=st.picks[k],c=CARDS[st.deck[di]],r=isRev(di),kw=r?c.rv:c.up,p=S.ps[k];
+  const kind=c.major?'大阿卡纳 · 人生层面的重要课题':`${c.s.zh} · ${c.s.el}元素 · ${c.s.dom}`;
+  return `<article class="ent"><div class="th${r?' rv':''}">${face(c)}</div><div><h3><span class="pos">${k+1} · ${p[0]}</span>${c.zh}${tag(r)}<em>${c.en}${r?' · Reversed':''}</em></h3><p class="kw">${kw.join(' · ')}</p><p>${p[1]}：${c.zh}${r?'以逆位出现':'以正位出现'}，提醒你留意「${kw[0]}」与「${kw[1]}」${r?'，这股能量可能被卡住或需要向内调整':''}。</p><p class="meta">${kind}</p></div></article>`}).join('')+'</div>';
+ const n=S.ps.length;
+ if(n>1&&ks.length===n){
+  const cs=st.picks.map(di=>CARDS[st.deck[di]]),maj=cs.filter(c=>c.major).length,rv=st.picks.filter(isRev).length,el={};
+  cs.forEach(c=>{if(!c.major)el[c.s.el]=(el[c.s.el]||0)+1});
+  const top=Object.entries(el).sort((a,b)=>b[1]-a[1])[0];
+  let L=[maj>=Math.ceil(n/2)?`${maj} 张大阿卡纳：这件事牵涉较深层的人生课题，不只是一时的起伏。`:maj?`${maj} 张大阿卡纳，其余为小阿卡纳：重点在日常层面的具体处理。`:'全是小阿卡纳：事情多在你可以掌控的日常层面。'];
+  if(top&&top[1]>=2){const s=SUITS.find(x=>x.el===top[0]);L.push(`${top[0]}元素最多（${s.zh} ${top[1]} 张）：${s.dom}是这次的主旋律。`)}
+  L.push(rv===0?'没有逆位：整体能量顺畅，可以放心推进。':rv>n/2?`${rv} 张逆位：阻滞或内在犹豫较多，适合先向内梳理再行动。`:`${rv} 张逆位：局部有卡点，留意对应位置的提醒。`);
+  h+=`<div class="sum"><h3>整体来看</h3>${L.map(x=>`<p>${x}</p>`).join('')}</div>`;
+ }
+ readEl.innerHTML=h;
+}
+function addHist(){
+ hist.unshift({t:Date.now(),q:st.q.trim(),sp:sp().name,c:st.picks.map(di=>CARDS[st.deck[di]].zh+(isRev(di)?'（逆）':''))});
+ hist=hist.slice(0,10);try{localStorage.setItem('tarot-hist',JSON.stringify(hist))}catch(e){}renderHist();
+}
+function renderHist(){
+ $('#hist').innerHTML=hist.length?hist.map(x=>{const d=new Date(x.t);return `<li><time>${d.getMonth()+1}月${d.getDate()}日 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</time>${esc(x.sp)}：${x.c.map(esc).join('、')}${x.q?`<br><span class="meta">问：${esc(x.q)}</span>`:''}</li>`}).join(''):'<li class="meta">还没有记录，翻开一组牌后会自动保存在这台设备上。</li>';
+}
+function renderAll(){
+ document.querySelectorAll('input[name=sp]').forEach(r=>r.checked=r.value===st.sp);
+ $('#q').value=st.q;$('#rev').checked=st.rev;
+ renderSlots(-1);renderFan();renderRead();renderHist();save();
+}
+fan.addEventListener('click',e=>{const b=e.target.closest('.fb');if(b)pick(+b.dataset.i)});
+slotsEl.addEventListener('click',e=>{const b=e.target.closest('.cd.down');if(b)flip(+b.dataset.k)});
+document.querySelectorAll('input[name=sp]').forEach(r=>r.addEventListener('change',()=>{st.sp=r.value;newRound(true)}));
+$('#q').addEventListener('input',e=>{st.q=e.target.value;renderRead();save()});
+$('#rev').addEventListener('change',e=>{st.rev=e.target.checked;renderSlots(-1);renderRead();save()});
+$('#reset').addEventListener('click',()=>newRound(true));
+$('#flipAll').addEventListener('click',flipStagger);
+$('#auto').addEventListener('click',()=>{const n=sp().ps.length;while(st.picks.length<n){const i=rnd(78);if(!st.picks.includes(i))st.picks.push(i)}renderSlots(-1);renderFan();setTimeout(flipStagger,120)});
+$('#copy').addEventListener('click',async e=>{
+ const S=sp(),b=e.currentTarget;if(!st.up.some(Boolean)){b.textContent='先翻开牌再复制';setTimeout(()=>b.textContent='复制这次解读',1600);return}
+ let t=`【塔罗 · ${S.name}】`+(st.q.trim()?`\n问题：${st.q.trim()}`:'');
+ S.ps.forEach((p,k)=>{if(!st.up[k])return;const di=st.picks[k],c=CARDS[st.deck[di]],r=isRev(di);t+=`\n${k+1}. ${p[0]}：${c.zh}（${c.en}）${r?'逆位':'正位'} — ${(r?c.rv:c.up).join('、')}`});
+ try{await navigator.clipboard.writeText(t);b.textContent='已复制'}catch(err){b.textContent='复制失败，请手动选择文字'}
+ setTimeout(()=>b.textContent='复制这次解读',1800);
+});
+const boot=d=>{if(d&&Array.isArray(d.deck)&&d.deck.length===78&&SP[d.sp]){Object.assign(st,d);renderAll()}else newRound(true)};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
